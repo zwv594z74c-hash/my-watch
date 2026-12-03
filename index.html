@@ -229,7 +229,7 @@ function parseConfig(d){
 function setBat(p,ch){$('bat').textContent=p+'%';$('dial').querySelector('.ring')?.style.setProperty('--a',(p*3.6-180)+'deg');$('sub').textContent=ch?'בטעינה ⚡':'שליטה ב-HT17 בלי FitCloudPro'}
 function setHr(b){$('hrv').textContent='♥ '+b}
 function setState(t,on){$('state').textContent=t;$('state').className='state'+(on?' on':'')}
-function enable(on){document.querySelectorAll('[data-need]').forEach(b=>b.disabled=!on);$('connect').style.display=on?'none':''}
+function enable(on){document.querySelectorAll('[data-need]').forEach(b=>b.disabled=!on);$('connect').style.display=on?'none':'';document.querySelectorAll('.pre').forEach(b=>b.style.display=on?'none':'')}
 
 function afterLogin(){
   send(2,80,[0,0,0,7]);
@@ -240,11 +240,12 @@ function afterLogin(){
   enable(true);
 }
 
-async function connect(){
+async function connect(all){
   if(!navigator.bluetooth){setState('הדפדפן לא תומך בבלוטות\' – פתח ב-Bluefy');return}
   try{
     setState('מחפש…');
-    dev=await navigator.bluetooth.requestDevice({filters:[{namePrefix:'HT'},{services:[SVC]}],optionalServices:[SVC]});
+    dev=await navigator.bluetooth.requestDevice(all===true?{acceptAllDevices:true,optionalServices:[SVC]}:{filters:[{namePrefix:'HT'},{services:[SVC]}],optionalServices:[SVC]});
+    log('נבחר מכשיר: '+(dev.name||'(בלי שם)')+' '+dev.id);
     dev.addEventListener('gattserverdisconnected',()=>{setState('התנתק');enable(false);hrOn=false;$('hr').textContent='מדוד דופק'});
     setState('מתחבר ל-'+(dev.name||'שעון')+'…');
     const srv=await dev.gatt.connect();
@@ -269,7 +270,9 @@ function msgBytes(){
 }
 function updateCount(){const used=new TextEncoder().encode($('msg').value).length,{max}=msgBytes();$('cnt').textContent=used+'/'+max+' בתים';$('cnt').style.color=used>max?'var(--red)':''}
 
-$('connect').onclick=connect;
+$('connect').onclick=()=>connect(false);
+const allBtn=document.createElement('button');allBtn.textContent='השעון לא מופיע? חיפוש מורחב';allBtn.style.cssText='width:100%;margin-top:10px';allBtn.className='pre';
+$('connect').after(allBtn);allBtn.onclick=()=>connect(true);
 $('refresh').onclick=()=>{send(2,27);send(5,33)};
 $('time').onclick=()=>{send(2,1,packTime());log('השעה כוונה')};
 $('find').onclick=()=>send(2,59);
